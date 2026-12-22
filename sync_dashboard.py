@@ -15,7 +15,7 @@ import subprocess
 
 SRC = r"C:\Users\leahliu\WorkBuddy\Schedule-Simulation"
 DST = os.path.dirname(os.path.abspath(__file__))
-FILES = ("region_dashboard.html", "region_dashboard_data.json")
+FILES = ("region_dashboard.html", "region_dashboard_data.json", "bunker_data.json")
 REMOTE = "https://github.com/LeahLiuL/Marine_BOA_Dashboard.git"
 TOKEN_FILE = os.path.join(DST, ".update_token")
 
@@ -46,15 +46,14 @@ def main():
         shutil.copy2(src, os.path.join(DST, f))
         print("copied " + f)
 
-    # cache-bust: replace the data JSON version query string
+    # cache-bust: replace the version query strings of both data JSONs
     stamp = datetime.datetime.now().strftime("%Y%m%d%H%M")
     page = os.path.join(DST, "region_dashboard.html")
     raw = open(page, "rb").read()
-    new = re.sub(rb"region_dashboard_data\.json\?v=[A-Za-z0-9]+",
-                 ("region_dashboard_data.json?v=" + stamp).encode(), raw)
-    if new == raw:
-        new = re.sub(rb"fetch\('region_dashboard_data\.json'\)",
-                     ("fetch('region_dashboard_data.json?v=" + stamp + "')").encode(), raw)
+    new = raw
+    for name in ("region_dashboard_data.json", "bunker_data.json"):
+        pat = (name.replace(".", r"\.") + r"\?v=[A-Za-z0-9]+").encode()
+        new = re.sub(pat, (name + "?v=" + stamp).encode(), new)
     if new != raw:
         open(page, "wb").write(new)
         print("cache-bust -> v=" + stamp)
